@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Cadastro - Academia FitLife</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
+        body { 
+            font-family: 'Poppins', sans-serif; 
+            background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 25%, #16213e  50%, #0f3460 75%, #533483 100%);
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.3s ease-in;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .slide-up {
+            animation: slideUp 0.3s ease-out;
+        }
+        
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .pulse-alert {
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .gradient-green-purple {
+            background: linear-gradient(135deg, #10b981 0%, #8b5cf6 100%);
+        }
+
+        .gradient-purple-green {
+            background: linear-gradient(135deg, #8b5cf6 0%, #10b981 100%);
+        }
+
+        .text-gradient {
+            background: linear-gradient(135deg, #10b981 0%, #8b5cf6 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+    <div class="container mx-auto px-4 py-4 lg:py-8">
+        <!-- Header -->
+        <div class="text-center mb-6 lg:mb-8">
+            <h1 class="text-3xl lg:text-4xl font-bold text-gradient mb-2">💪 Academia FitLife</h1>
+            <p class="text-gray-300 text-sm lg:text-base">Sistema de Cadastro e Controle de Mensalidades</p>
+        </div>
+
+        <!-- Dashboard de Alertas -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6 lg:mb-8">
+            <div class="glass-effect rounded-xl p-4 text-center hover:bg-green-500/10 transition-all">
+                <div class="text-2xl lg:text-3xl mb-2">✅</div>
+                <div class="text-lg lg:text-xl font-bold text-green-400" id="paid-count">0</div>
+                <div class="text-xs lg:text-sm text-green-300">Em Dia</div>
+            </div>
+            
+            <div class="glass-effect rounded-xl p-4 text-center hover:bg-yellow-500/10 transition-all">
+                <div class="text-2xl lg:text-3xl mb-2">⏰</div>
+                <div class="text-lg lg:text-xl font-bold text-yellow-400" id="due-soon-count">0</div>
+                <div class="text-xs lg:text-sm text-yellow-300">Vence em 3 dias</div>
+            </div>
+            
+            <div class="glass-effect rounded-xl p-4 text-center pulse-alert hover:bg-red-500/10 transition-all">
+                <div class="text-2xl lg:text-3xl mb-2">🚨</div>
+                <div class="text-lg lg:text-xl font-bold text-red-400" id="overdue-count">0</div>
+                <div class="text-xs lg:text-sm text-red-300">Atrasados</div>
+            </div>
+            
+            <div class="glass-effect rounded-xl p-4 text-center hover:bg-purple-500/10 transition-all">
+                <div class="text-2xl lg:text-3xl mb-2">👥</div>
+                <div class="text-lg lg:text-xl font-bold text-purple-400" id="total-count">0</div>
+                <div class="text-xs lg:text-sm text-purple-300">Total de Alunos</div>
+            </div>
+        </div>
+
+        <!-- Formulário de Cadastro -->
+        <div class="glass-effect rounded-2xl shadow-xl p-4 lg:p-8 mb-6 lg:mb-8">
+            <h2 class="text-xl lg:text-2xl font-semibold text-white mb-4 lg:mb-6 flex items-center">
+                <span class="gradient-green-purple p-2 rounded-lg mr-3 text-lg lg:text-xl">👤</span>
+                <span id="form-title">Cadastrar Novo Aluno</span>
+            </h2>
+            
+            <form id="student-form" class="space-y-4 lg:space-y-6">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-300 mb-2">Nome Completo</label>
+                        <input type="text" id="name" required 
+                               class="w-full px-3 lg:px-4 py-2 lg:py-3 bg-white/10 border border-white/20 rounded-lg focus:ring-2 focus:ring-green-400 focus:border-transparent transition-all text-sm lg:text-base text-white placeholder-gray-400">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-300 mb-2">Email</label>
+                        <input type="email" id="email" required 
+                               class="w-full px-3 lg:px-4 py-2 lg:py-3 bg-white/10 border border-white/20 rounded-lg focus:ring-2 focus:ring-green-400 focus:border-transparent transition-all text-sm lg:text-base text-white placeholder-gray-400">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-300 mb-2">Telefone</label>
+                        <input type="tel" id="phone" required 
+                               class="w-full px-3 lg:px-4 py-2 lg:py-3 bg-white/10 border border-white/20 rounded-lg focus:ring-2 focus:ring-green-400 focus:border-transparent transition-all text-sm lg:text-base text-white placeholder-gray-400">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-300 mb-2">Data de Nascimento</label>
+                        <input type="date" id="birthdate" required 
+                               class="w-full px-3 lg:px-4 py-2 lg:py-3 bg-white/10 border border-white/20 rounded-lg focus:ring-2 focus:ring-green-400 focus:border-transparent transition-all text-sm lg:text-base text-white">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-300 mb-2">Plano</label>
+                        <select id="plan" required 
+                                class="w-full px-3 lg:px-4 py-2 lg:py-3 bg-white/10 border border-white/20 rounded-lg focus:ring-2 focus:ring-green-400 focus:border-transparent transition-all text-sm lg:text-base text-white">
+                            <option value="" class="bg-gray-800">Selecione um plano</option>
+                            <option value="basico" class="bg-gray-800">Básico - R$ 89/mês</option>
+                            <option value="premium" class="bg-gray-800">Premium - R$ 129/mês</option>
+                            <option value="vip" class="bg-gray-800">VIP - R$ 199/mês</option>
+                        </select>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-300 mb-2">Objetivo</label>
+                        <select id="goal" required 
+                                class="w-full px-3 lg:px-4 py-2 lg:py-3 bg-white/10 border border-white/20 rounded-lg focus:ring-2 focus:ring-green-400 focus:border-transparent transition-all text-sm lg:text-base text-white">
+                            <option value="" class="bg-gray-800">Selecione o objetivo</option>
+                            <option value="emagrecimento" class="bg-gray-800">Emagrecimento</option>
+                            <option value="ganho-massa" class="bg-gray-800">Ganho de Massa</option>
+                            <option value="condicionamento" class="bg-gray-800">Condicionamento</option>
+                            <option value="reabilitacao" class="bg-gray-800">Reabilitação</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Seção de Mensalidade -->
+                <div class="bg-white/5 rounded-xl p-4 lg:p-6 space-y-4 lg:space-y-6 border border-white/10">
+                    <h3 class="text-lg font-semibold text-white flex items-center">
+                        <span class="mr-2">💰</span>
+                        Informações de Mensalidade
+                    </h3>
+                    
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 lg:gap-6">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-300 mb-2">Valor da Mensalidade</label>
+                            <input type="number" id="monthly-fee" step="0.01" min="0" required 
+                                   class="w-full px-3 lg:px-4 py-2 lg:py-3 bg-white/10 border border-white/20 rounded-lg focus:ring-2 focus:ring-purple-400 focus:border-transparent transition-all text-sm lg:text-base text-white placeholder-gray-400"
+                                   placeholder="0,00">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-300 mb-2">Data de Vencimento</label>
+                            <input type="date" id="due-date" required 
+                                   class="w-full px-3 lg:px-4 py-2 lg:py-3 bg-white/10 border border-white/20 rounded-lg focus:ring-2 focus:ring-purple-400 focus:border-transparent transition-all text-sm lg:text-base text-white">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-300 mb-2">Status do Pagamento</label>
+                            <select id="payment-status" required 
+                                    class="w-full px-3 lg:px-4 py-2 lg:py-3 bg-white/10 border border-white/20 rounded-lg focus:ring-2 focus:ring-purple-400 focus:border-transparent transition-all text-sm lg:text-base text-white">
+                                <option value="pending" class="bg-gray-800">Pendente</option>
+                                <option value="paid" class="bg-gray-800">Pago</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-3 lg:gap-4 pt-4">
+                    <button type="submit" id="submit-btn"
+                            class="flex-1 gradient-green-purple hover:opacity-90 text-white font-semibold py-3 px-4 lg:px-6 rounded-lg transition-all transform hover:scale-105 shadow-lg text-sm lg:text-base">
+                        ✅ Cadastrar Aluno
+                    </button>
+                    
+                    <button type="button" id="cancel-btn" onclick="cancelEdit()" 
+                            class="px-4 lg:px-6 py-3 bg-white/10 hover:bg-white/20 text-white font-semibold rounded-lg transition-all hidden text-sm lg:text-base border border-white/20">
+                        ❌ Cancelar
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Filtros -->
+        <div class="glass-effect rounded-2xl shadow-xl p-4 lg:p-6 mb-6 lg:mb-8">
+            <div class="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
+                <h3 class="text-lg lg:text-xl font-semibold text-white">Filtrar Alunos</h3>
+                <div class="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
+                    <select id="status-filter" onchange="filterStudents()" 
+                            class="px-3 py-2 bg-white/10 border border-white/20 rounded-lg text-sm lg:text-base text-white">
+                        <option value="all" class="bg-gray-800">Todos os Status</option>
+                        <option value="paid" class="bg-gray-800">Em Dia</option>
+                        <option value="due-soon" class="bg-gray-800">Vence em 3 dias</option>
+                        <option value="overdue" class="bg-gray-800">Atrasados</option>
+                    </select>
+                    
+                    <select id="plan-filter" onchange="filterStudents()" 
+                            class="px-3 py-2 bg-white/10 border border-white/20 rounded-lg text-sm lg:text-base text-white">
+                        <option value="all" class="bg-gray-800">Todos os Planos</option>
+                        <option value="basico" class="bg-gray-800">Básico</option>
+                        <option value="premium" class="bg-gray-800">Premium</option>
+                        <option value="vip" class="bg-gray-800">VIP</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- Lista de Alunos -->
+        <div class="glass-effect rounded-2xl shadow-xl p-4 lg:p-8">
+            <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 lg:mb-6 gap-4">
+                <h2 class="text-xl lg:text-2xl font-semibold text-white flex items-center">
+                    <span class="gradient-purple-green p-2 rounded-lg mr-3 text-lg lg:text-xl">📋</span>
+                    Alunos Cadastrados
+                </h2>
+                
+                <div class="flex flex-col sm:flex-row gap-2 lg:gap-3">
+                    <button onclick="exportToExcel()" 
+                            class="px-3 lg:px-4 py-2 gradient-green-purple hover:opacity-90 text-white rounded-lg transition-all transform hover:scale-105 flex items-center justify-center gap-2 text-xs lg:text-sm">
+                        📊 Exportar Excel
+                    </button>
+                    
+                    <button onclick="exportBackup()" 
+                            class="px-3 lg:px-4 py-2 bg-white/10 hover:bg-white/20 text-white rounded-lg transition-all transform hover:scale-105 flex items-center justify-center gap-2 text-xs lg:text-sm border border-white/20">
+                        💾 Backup JSON
+                    </button>
+                    
+                    <button onclick="document.getElementById('import-file').click()" 
+                            class="px-3 lg:px-4 py-2 bg-white/10 hover:bg-white/20 text-white rounded-lg transition-all transform hover:scale-105 flex items-center justify-center gap-2 text-xs lg:text-sm border border-white/20">
+                        📂 Importar Backup
+                    </button>
+                    
+                    <input type="file" id="import-file" accept=".json" style="display: none;" onchange="importBackup(event)">
+                </div>
+            </div>
+
+            <div id="students-list" class="space-y-3 lg:space-y-4">
+                <div class="text-center py-8 lg:py-12 text-gray-400">
+                    <div class="text-4xl lg:text-6xl mb-4">🏃‍♂️</div>
+                    <p class="text-base lg:text-lg">Nenhum aluno cadastrado ainda</p>
+                    <p class="text-xs lg:text-sm">Cadastre o primeiro aluno usando o formulário acima</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Confirmação -->
+    <div id="delete-modal" class="fixed inset-0 bg-black bg-opacity-70 hidden items-center justify-center z-50 p-4">
+        <div class="glass-effect rounded-2xl p-6 lg:p-8 max-w-md w-full slide-up">
+            <div class="text-center">
+                <div class="text-4xl lg:text-6xl mb-4">⚠️</div>
+                <h3 class="text-lg lg:text-xl font-semibold text-white mb-4">Confirmar Exclusão</h3>
+                <p class="text-gray-300 mb-6 text-sm lg:text-base">Tem certeza que deseja excluir este aluno? Esta ação não pode ser desfeita.</p>
+                
+                <div class="flex gap-4">
+                    <button onclick="closeDeleteModal()" 
+                            class="flex-1 px-4 py-2 bg-white/10 hover:bg-white/20 text-white rounded-lg transition-all text-sm lg:text-base border border-white/20">
+                        Cancelar
+                    </button>
+                    <button onclick="confirmDelete()" 
+                            class="flex-1 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-all text-sm lg:text-base">
+                        Excluir
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Pagamento -->
+    <div id="payment-modal" class="fixed inset-0 bg-black bg-opacity-70 hidden items-center justify-center z-50 p-4">
+        <div class="glass-effect rounded-2xl p-6 lg:p-8 max-w-md w-full slide-up">
+            <div class="text-center">
+                <div class="text-4xl lg:text-6xl mb-4">💰</div>
+                <h3 class="text-lg lg:text-xl font-semibold text-white mb-4">Registrar Pagamento</h3>
+                <p class="text-gray-300 mb-6 text-sm lg:text-base" id="payment-student-info"></p>
+                
+                <div class="mb-6">
+                    <label class="block text-sm font-medium text-gray-300 mb-2">Nova Data de Vencimento</label>
+                    <input type="date" id="new-due-date" 
+                           class="w-full px-3 py-2 bg-white/10 border border-white/20 rounded-lg focus:ring-2 focus:ring-green-400 text-sm lg:text-base text-white">
+                </div>
+                
+                <div class="flex gap-4">
+                    <button onclick="closePaymentModal()" 
+                            class="flex-1 px-4 py-2 bg-white/10 hover:bg-white/20 text-white rounded-lg transition-all text-sm lg:text-base border border-white/20">
+                        Cancelar
+                    </button>
+                    <button onclick="confirmPayment()" 
+                            class="flex-1 px-4 py-2 gradient-green-purple hover:opacity-90 text-white rounded-lg transition-all text-sm lg:text-base">
+                        Confirmar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let students = [];
+        let editingId = null;
+        let deleteId = null;
+        let paymentId = null;
+
+        // Carregar dados salvos
+        function loadStudents() {
+            const saved = localStorage.getItem('academy-students');
+            if (saved) {
+                students = JSON.parse(saved);
+                renderStudents();
+                updateDashboard();
+            }
+        }
+
+        // Salvar dados
+        function saveStudents() {
+            localStorage.setItem('academy-students', JSON.stringify(students));
+        }
+
+        // Gerar ID único
+        function generateId() {
+            return Date.now().toString(36) + Math.random().toString(36).substr(2);
+        }
+
+        // Formatar telefone
+        function formatPhone(phone) {
+            return phone.replace(/(\d{2})(\d{5})(\d{4})/, '($1) $2-$3');
+        }
+
+        // Formatar data
+        function formatDate(date) {
+            return new Date(date + 'T00:00:00').toLocaleDateString('pt-BR');
+        }
+
+        // Formatar moeda
+        function formatCurrency(value) {
+            return new Intl.NumberFormat('pt-BR', {
+                style: 'currency',
+                currency: 'BRL'
+            }).format(value);
+        }
+
+        // Calcular idade
+        function calculateAge(birthdate) {
+            const today = new Date();
+            const birth = new Date(birthdate + 'T00:00:00');
+            let age = today.getFullYear() - birth.getFullYear();
+            const monthDiff = today.getMonth() - birth.getMonth();
+            if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birth.getDate())) {
+                age--;
+            }
+            return age;
+        }
+
+        // Obter status do pagamento
+        function getPaymentStatus(student) {
+            if (student.paymentStatus === 'paid') {
+                return { status: 'paid', label: 'Em Dia', class: 'bg-green-500/20 text-green-300 border border-green-500/30', emoji: '✅' };
+            }
+            
+            const today = new Date();
+            const dueDate = new Date(student.dueDate + 'T00:00:00');
+            const diffTime = dueDate - today;
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+            
+            if (diffDays < 0) {
+                return { status: 'overdue', label: `${Math.abs(diffDays)} dias atrasado`, class: 'bg-red-500/20 text-red-300 pulse-alert border border-red-500/30', emoji: '🚨' };
+            } else if (diffDays <= 3) {
+                return { status: 'due-soon', label: `Vence em ${diffDays} dias`, class: 'bg-yellow-500/20 text-yellow-300 border border-yellow-500/30', emoji: '⏰' };
+            } else {
+                return { status: 'pending', label: `Vence em ${diffDays} dias`, class: 'bg-purple-500/20 text-purple-300 border border-purple-500/30', emoji: '📅' };
+            }
+        }
+
+        // Obter emoji do plano
+        function getPlanEmoji(plan) {
+            const emojis = {
+                'basico': '🥉',
+                'premium': '🥈', 
+                'vip': '🥇'
+            };
+            return emojis[plan] || '📋';
+        }
+
+        // Obter emoji do objetivo
+        function getGoalEmoji(goal) {
+            const emojis = {
+                'emagrecimento': '⚖️',
+                'ganho-massa': '💪',
+                'condicionamento': '🏃‍♂️',
+                'reabilitacao': '🏥'
+            };
+            return emojis[goal] || '🎯';
+        }
+
+        // Atualizar dashboard
+        function updateDashboard() {
+            let paidCount = 0;
+            let dueSoonCount = 0;
+            let overdueCount = 0;
+            
+            students.forEach(student => {
+                const status = getPaymentStatus(student);
+                switch(status.status) {
+                    case 'paid':
+                        paidCount++;
+                        break;
+                    case 'due-soon':
+                        dueSoonCount++;
+                        break;
+                    case 'overdue':
+                        overdueCount++;
+                        break;
+                }
+            });
+            
+            document.getElementById('paid-count').textContent = paidCount;
+            document.getElementById('due-soon-count').textContent = dueSoonCount;
+            document.getElementById('overdue-count').textContent = overdueCount;
+            document.getElementById('total-count').textContent = students.length;
+        }
+
+        // Filtrar alunos
+        function filterStudents() {
+            const statusFilter = document.getElementById('status-filter').value;
+            const planFilter = document.getElementById('plan-filter').value;
+            
+            let filteredStudents = students;
+            
+            if (statusFilter !== 'all') {
+                filteredStudents = filteredStudents.filter(student => {
+                    const status = getPaymentStatus(student);
+                    return status.status === statusFilter;
+                });
+            }
+            
+            if (planFilter !== 'all') {
+                filteredStudents = filteredStudents.filter(student => student.plan === planFilter);
+            }
+            
+            renderStudents(filteredStudents);
+        }
+
+        // Renderizar lista de alunos
+        function renderStudents(studentsToRender = students) {
+            const container = document.getElementById('students-list');
+
+            if (studentsToRender.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-8 lg:py-12 text-gray-400">
+                        <div class="text-4xl lg:text-6xl mb-4">🏃‍♂️</div>
+                        <p class="text-base lg:text-lg">Nenhum aluno encontrado</p>
+                        <p class="text-xs lg:text-sm">Ajuste os filtros ou cadastre novos alunos</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = studentsToRender.map(student => {
+                const paymentStatus = getPaymentStatus(student);
+                
+                return `
+                    <div class="glass-effect rounded-xl p-4 lg:p-6 fade-in hover:bg-white/10 transition-all">
+                        <div class="flex flex-col space-y-4">
+                            <!-- Header do Aluno -->
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-10 h-10 lg:w-12 lg:h-12 gradient-green-purple rounded-full flex items-center justify-center text-white font-bold text-sm lg:text-lg">
+                                        ${student.name.charAt(0).toUpperCase()}
+                                    </div>
+                                    <div>
+                                        <h3 class="text-lg lg:text-xl font-semibold text-white">${student.name}</h3>
+                                        <p class="text-gray-300 text-sm lg:text-base">${student.email}</p>
+                                    </div>
+                                </div>
+                                
+                                <div class="flex items-center gap-2">
+                                    <span class="px-3 py-1 rounded-full text-xs lg:text-sm font-medium ${paymentStatus.class}">
+                                        ${paymentStatus.emoji} ${paymentStatus.label}
+                                    </span>
+                                </div>
+                            </div>
+                            
+                            <!-- Informações do Aluno -->
+                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4 text-xs lg:text-sm text-gray-300">
+                                <div class="flex items-center gap-2">
+                                    <span>📞</span>
+                                    <span>${formatPhone(student.phone)}</span>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <span>🎂</span>
+                                    <span>${calculateAge(student.birthdate)} anos</span>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <span>${getPlanEmoji(student.plan)}</span>
+                                    <span class="capitalize">${student.plan}</span>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <span>${getGoalEmoji(student.goal)}</span>
+                                    <span class="capitalize">${student.goal.replace('-', ' ')}</span>
+                                </div>
+                            </div>
+                            
+                            <!-- Informações de Pagamento -->
+                            <div class="bg-white/5 rounded-lg p-3 lg:p-4 border border-white/10">
+                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 lg:gap-4 text-xs lg:text-sm text-gray-300">
+                                    <div class="flex items-center gap-2">
+                                        <span>💰</span>
+                                        <span class="font-semibold text-green-400">${formatCurrency(student.monthlyFee)}</span>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <span>📅</span>
+                                        <span>Vence: ${formatDate(student.dueDate)}</span>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <span>💳</span>
+                                        <span class="capitalize">${student.paymentStatus === 'paid' ? 'Pago' : 'Pendente'}</span>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Botões de Ação -->
+                            <div class="flex flex-col sm:flex-row gap-2 lg:gap-3">
+                                ${student.paymentStatus !== 'paid' ? `
+                                    <button onclick="showPaymentModal('${student.id}')" 
+                                            class="px-3 lg:px-4 py-2 gradient-green-purple hover:opacity-90 text-white rounded-lg transition-all transform hover:scale-105 flex items-center justify-center gap-2 text-xs lg:text-sm">
+                                        💰 Registrar Pagamento
+                                    </button>
+                                ` : `
+                                    <button onclick="togglePaymentStatus('${student.id}')" 
+                                            class="px-3 lg:px-4 py-2 bg-yellow-500/20 hover:bg-yellow-500/30 text-yellow-300 rounded-lg transition-all transform hover:scale-105 flex items-center justify-center gap-2 text-xs lg:text-sm border border-yellow-500/30">
+                                        ⏰ Marcar Pendente
+                                    </button>
+                                `}
+                                
+                                <button onclick="editStudent('${student.id}')" 
+                                        class="px-3 lg:px-4 py-2 bg-white/10 hover:bg-white/20 text-white rounded-lg transition-all transform hover:scale-105 flex items-center justify-center gap-2 text-xs lg:text-sm border border-white/20">
+                                    ✏️ Editar Completo
+                                </button>
+                                
+                                <button onclick="showDeleteModal('${student.id}')" 
+                                        class="px-3 lg:px-4 py-2 bg-red-500/20 hover:bg-red-500/30 text-red-300 rounded-lg transition-all transform hover:scale-105 flex items-center justify-center gap-2 text-xs lg:text-sm border border-red-500/30">
+                                    🗑️ Excluir
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Submeter formulário
+        document.getElementById('student-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const formData = {
+                name: document.getElementById('name').value,
+                email: document.getElementById('email').value,
+                phone: document.getElementById('phone').value,
+                birthdate: document.getElementById('birthdate').value,
+                plan: document.getElementById('plan').value,
+                goal: document.getElementById('goal').value,
+                monthlyFee: parseFloat(document.getElementById('monthly-fee').value),
+                dueDate: document.getElementById('due-date').value,
+                paymentStatus: document.getElementById('payment-status').value
+            };
+
+            if (editingId) {
+                // Editar aluno existente
+                const index = students.findIndex(s => s.id === editingId);
+                students[index] = { ...students[index], ...formData };
+                editingId = null;
+                
+                // Resetar formulário
+                document.getElementById('form-title').textContent = 'Cadastrar Novo Aluno';
+                document.getElementById('submit-btn').innerHTML = '✅ Cadastrar Aluno';
+                document.getElementById('cancel-btn').classList.add('hidden');
+            } else {
+                // Adicionar novo aluno
+                const newStudent = {
+                    id: generateId(),
+                    ...formData,
+                    createdAt: new Date().toISOString()
+                };
+                students.push(newStudent);
+            }
+
+            saveStudents();
+            renderStudents();
+            updateDashboard();
+            this.reset();
+            
+            // Scroll para a lista
+            document.getElementById('students-list').scrollIntoView({ behavior: 'smooth' });
+        });
+
+        // Editar aluno
+        function editStudent(id) {
+            const student = students.find(s => s.id === id);
+            if (!student) return;
+
+            editingId = id;
+            
+            // Preencher formulário
+            document.getElementById('name').value = student.name;
+            document.getElementById('email').value = student.email;
+            document.getElementById('phone').value = student.phone;
+            document.getElementById('birthdate').value = student.birthdate;
+            document.getElementById('plan').value = student.plan;
+            document.getElementById('goal').value = student.goal;
+            document.getElementById('monthly-fee').value = student.monthlyFee;
+            document.getElementById('due-date').value = student.dueDate;
+            document.getElementById('payment-status').value = student.paymentStatus;
+            
+            // Atualizar interface
+            document.getElementById('form-title').textContent = 'Editar Aluno';
+            document.getElementById('submit-btn').innerHTML = '✓ Salvar Alterações';
+            document.getElementById('cancel-btn').classList.remove('hidden');
+            
+            // Scroll para o formulário
+            document.getElementById('student-form').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // Cancelar edição
+        function cancelEdit() {
+            editingId = null;
+            document.getElementById('student-form').reset();
+            document.getElementById('form-title').textContent = 'Cadastrar Novo Aluno';
+            document.getElementById('submit-btn').innerHTML = '✓ Cadastrar Aluno';
+            document.getElementById('cancel-btn').classList.add('hidden');
+        }
+
+        // Mostrar modal de exclusão
+        function showDeleteModal(id) {
+            deleteId = id;
+            document.getElementById('delete-modal').classList.remove('hidden');
+            document.getElementById('delete-modal').classList.add('flex');
+        }
+
+        // Fechar modal de exclusão
+        function closeDeleteModal() {
+            deleteId = null;
+            document.getElementById('delete-modal').classList.add('hidden');
+            document.getElementById('delete-modal').classList.remove('flex');
+        }
+
+        // Confirmar exclusão
+        function confirmDelete() {
+            if (deleteId) {
+                students = students.filter(s => s.id !== deleteId);
+                saveStudents();
+                renderStudents();
+                updateDashboard();
+                closeDeleteModal();
+            }
+        }
+
+        // Mostrar modal de pagamento
+        function showPaymentModal(id) {
+            const student = students.find(s => s.id === id);
+            if (!student) return;
+            
+            paymentId = id;
+            
+            // Calcular próxima data de vencimento (30 dias a partir de hoje)
+            const nextMonth = new Date();
+            nextMonth.setMonth(nextMonth.getMonth() + 1);
+            const nextDueDate = nextMonth.toISOString().split('T')[0];
+            
+            document.getElementById('payment-student-info').textContent = 
+                `Registrar pagamento de ${formatCurrency(student.monthlyFee)} para ${student.name}`;
+            document.getElementById('new-due-date').value = nextDueDate;
+            
+            document.getElementById('payment-modal').classList.remove('hidden');
+            document.getElementById('payment-modal').classList.add('flex');
+        }
+
+        // Fechar modal de pagamento
+        function closePaymentModal() {
+            paymentId = null;
+            document.getElementById('payment-modal').classList.add('hidden');
+            document.getElementById('payment-modal').classList.remove('flex');
+        }
+
+        // Confirmar pagamento
+        function confirmPayment() {
+            if (paymentId) {
+                const newDueDate = document.getElementById('new-due-date').value;
+                const studentIndex = students.findIndex(s => s.id === paymentId);
+                
+                if (studentIndex !== -1) {
+                    students[studentIndex].paymentStatus = 'paid';
+                    students[studentIndex].dueDate = newDueDate;
+                    students[studentIndex].lastPayment = new Date().toISOString();
+                    
+                    saveStudents();
+                    renderStudents();
+                    updateDashboard();
+                    closePaymentModal();
+                }
+            }
+        }
+
+        // Definir data padrão de vencimento (próximo mês)
+        function setDefaultDueDate() {
+            const nextMonth = new Date();
+            nextMonth.setMonth(nextMonth.getMonth() + 1);
+            document.getElementById('due-date').value = nextMonth.toISOString().split('T')[0];
+        }
+
+        // Atualizar valor da mensalidade baseado no plano
+        document.getElementById('plan').addEventListener('change', function() {
+            const planValues = {
+                'basico': 89.00,
+                'premium': 129.00,
+                'vip': 199.00
+            };
+            
+            const selectedPlan = this.value;
+            if (planValues[selectedPlan]) {
+                document.getElementById('monthly-fee').value = planValues[selectedPlan];
+            }
+        });
+
+        // Exportar para Excel
+        function exportToExcel() {
+            if (students.length === 0) {
+                alert('⚠️ Nenhum aluno cadastrado para exportar!');
+                return;
+            }
+
+            try {
+                // Preparar dados para Excel
+                const excelData = students.map(student => {
+                    const paymentStatus = getPaymentStatus(student);
+                    return {
+                        'Nome': student.name,
+                        'Email': student.email,
+                        'Telefone': formatPhone(student.phone),
+                        'Idade': calculateAge(student.birthdate),
+                        'Data Nascimento': formatDate(student.birthdate),
+                        'Plano': student.plan.charAt(0).toUpperCase() + student.plan.slice(1),
+                        'Objetivo': student.goal.replace('-', ' ').charAt(0).toUpperCase() + student.goal.replace('-', ' ').slice(1),
+                        'Mensalidade': student.monthlyFee.toFixed(2).replace('.', ','),
+                        'Data Vencimento': formatDate(student.dueDate),
+                        'Status Pagamento': student.paymentStatus === 'paid' ? 'Pago' : 'Pendente',
+                        'Status Atual': paymentStatus.label,
+                        'Data Cadastro': formatDate(student.createdAt.split('T')[0])
+                    };
+                });
+
+                // Converter para CSV com separador correto para Excel brasileiro
+                const headers = Object.keys(excelData[0]);
+                const csvContent = [
+                    headers.join(';'),
+                    ...excelData.map(row => 
+                        headers.map(header => `"${row[header] || ''}"`).join(';')
+                    )
+                ].join('\r\n');
+
+                // Criar nome do arquivo com data e hora
+                const now = new Date();
+                const dateStr = now.toISOString().split('T')[0];
+                const timeStr = now.toTimeString().split(' ')[0].replace(/:/g, '-');
+                const fileName = `academia-fitlife-${dateStr}-${timeStr}.csv`;
+
+                // Adicionar BOM para UTF-8 (importante para acentos)
+                const BOM = '\uFEFF';
+                const finalContent = BOM + csvContent;
+
+                // Criar e baixar arquivo
+                const blob = new Blob([finalContent], { type: 'text/csv;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = fileName;
+                link.style.display = 'none';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(url);
+
+                alert(`✅ EXCEL EXPORTADO!\n\n📁 ${fileName}\n👥 ${students.length} alunos\n\n💡 Abra no Excel ou LibreOffice!`);
+
+            } catch (error) {
+                console.error('Erro na exportação:', error);
+                alert('❌ Erro ao exportar. Tente novamente.');
+            }
+        }
+
+        // Exportar backup JSON
+        function exportBackup() {
+            if (students.length === 0) {
+                alert('⚠️ Nenhum aluno cadastrado para fazer backup!');
+                return;
+            }
+
+            try {
+                const backupData = {
+                    version: '1.0',
+                    exportDate: new Date().toISOString(),
+                    totalStudents: students.length,
+                    students: students
+                };
+
+                const dataStr = JSON.stringify(backupData, null, 2);
+                
+                const now = new Date();
+                const dateStr = now.toISOString().split('T')[0];
+                const timeStr = now.toTimeString().split(' ')[0].replace(/:/g, '-');
+                const fileName = `academia-fitlife-backup-${dateStr}-${timeStr}.json`;
+                
+                const blob = new Blob([dataStr], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = fileName;
+                link.style.display = 'none';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(url);
+
+                alert(`✅ BACKUP CRIADO!\n\n📁 ${fileName}\n👥 ${students.length} alunos\n\n💡 Guarde em local seguro!`);
+
+            } catch (error) {
+                console.error('Erro no backup:', error);
+                alert('❌ Erro ao criar backup. Tente novamente.');
+            }
+        }
+
+        // Importar backup JSON
+        function importBackup(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            if (!file.name.toLowerCase().endsWith('.json')) {
+                alert('❌ Por favor, selecione um arquivo JSON válido!');
+                event.target.value = '';
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const backupData = JSON.parse(e.target.result);
+                    
+                    if (!backupData.students || !Array.isArray(backupData.students)) {
+                        throw new Error('Formato de backup inválido');
+                    }
+
+                    const backupDate = backupData.exportDate ? 
+                        new Date(backupData.exportDate).toLocaleString('pt-BR') : 
+                        'Data não disponível';
+                    
+                    const confirmMessage = `🔄 RESTAURAR BACKUP\n\n` +
+                        `📁 Arquivo: ${file.name}\n` +
+                        `📅 Data: ${backupDate}\n` +
+                        `👥 Alunos: ${backupData.students.length}\n\n` +
+                        `⚠️ ATENÇÃO: Dados atuais (${students.length} alunos) serão SUBSTITUÍDOS!\n\n` +
+                        `Deseja continuar?`;
+
+                    if (confirm(confirmMessage)) {
+                        students = backupData.students;
+                        saveStudents();
+                        renderStudents();
+                        updateDashboard();
+                        
+                        alert(`✅ BACKUP RESTAURADO!\n\n👥 ${students.length} alunos carregados com sucesso!`);
+                    }
+                } catch (error) {
+                    console.error('Erro na importação:', error);
+                    alert(`❌ ERRO AO IMPORTAR BACKUP\n\nVerifique se o arquivo é um backup válido do sistema.`);
+                }
+            };
+            
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        // Alternar status de pagamento rapidamente
+        function togglePaymentStatus(id) {
+            const studentIndex = students.findIndex(s => s.id === id);
+            if (studentIndex === -1) return;
+            
+            const student = students[studentIndex];
+            
+            if (student.paymentStatus === 'paid') {
+                const confirmChange = confirm(
+                    `Deseja marcar ${student.name} como PENDENTE?\n\n` +
+                    `Isso alterará o status de pagamento de "Pago" para "Pendente".`
+                );
+                
+                if (confirmChange) {
+                    students[studentIndex].paymentStatus = 'pending';
+                    saveStudents();
+                    renderStudents();
+                    updateDashboard();
+                }
+            }
+        }
+
+        // Inicializar
+        loadStudents();
+        setDefaultDueDate();
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9706bbeed11c09d1',t:'MTc1NTQwODE1MS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
