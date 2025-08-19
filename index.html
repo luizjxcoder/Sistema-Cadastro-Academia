@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sistema de Cadastro - Academia FitLife</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
         body { 
@@ -67,6 +68,28 @@
         <div class="text-center mb-6 lg:mb-8">
             <h1 class="text-3xl lg:text-4xl font-bold text-gradient mb-2">💪 Academia FitLife</h1>
             <p class="text-gray-300 text-sm lg:text-base">Sistema de Cadastro e Controle de Mensalidades</p>
+            
+            <!-- Status de Backup Online -->
+            <div class="flex items-center justify-center gap-4 mt-4">
+                <div id="backup-status" class="flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/20">
+                    <div id="backup-indicator" class="w-2 h-2 rounded-full bg-gray-400"></div>
+                    <span id="backup-text" class="text-xs text-gray-300">Conectando...</span>
+                </div>
+                
+                <button onclick="testConnectionManually()" 
+                        class="px-2 py-1 bg-blue-500/20 hover:bg-blue-500/30 text-blue-300 rounded text-xs border border-blue-500/30 transition-all">
+                    🔄 Testar
+                </button>
+                
+                <button onclick="configureSupabase()" 
+                        class="px-2 py-1 bg-purple-500/20 hover:bg-purple-500/30 text-purple-300 rounded text-xs border border-purple-500/30 transition-all">
+                    ⚙️ Config
+                </button>
+                
+                <div id="last-sync" class="text-xs text-gray-400">
+                    Último sync: Nunca
+                </div>
+            </div>
         </div>
 
         <!-- Dashboard de Alertas -->
@@ -241,14 +264,24 @@
                         📊 Exportar Excel
                     </button>
                     
+                    <button onclick="manualBackupOnline()" 
+                            class="px-3 lg:px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-all transform hover:scale-105 flex items-center justify-center gap-2 text-xs lg:text-sm">
+                        ☁️ Backup Online
+                    </button>
+                    
+                    <button onclick="restoreFromOnline()" 
+                            class="px-3 lg:px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg transition-all transform hover:scale-105 flex items-center justify-center gap-2 text-xs lg:text-sm">
+                        📥 Restaurar Online
+                    </button>
+                    
                     <button onclick="exportBackup()" 
                             class="px-3 lg:px-4 py-2 bg-white/10 hover:bg-white/20 text-white rounded-lg transition-all transform hover:scale-105 flex items-center justify-center gap-2 text-xs lg:text-sm border border-white/20">
-                        💾 Backup JSON
+                        💾 Backup Local
                     </button>
                     
                     <button onclick="document.getElementById('import-file').click()" 
                             class="px-3 lg:px-4 py-2 bg-white/10 hover:bg-white/20 text-white rounded-lg transition-all transform hover:scale-105 flex items-center justify-center gap-2 text-xs lg:text-sm border border-white/20">
-                        📂 Importar Backup
+                        📂 Importar Local
                     </button>
                     
                     <input type="file" id="import-file" accept=".json" style="display: none;" onchange="importBackup(event)">
@@ -315,11 +348,577 @@
         </div>
     </div>
 
+    <!-- Modal de Configuração do Supabase -->
+    <div id="supabase-config-modal" class="fixed inset-0 bg-black bg-opacity-90 hidden items-center justify-center z-50 p-4">
+        <div class="glass-effect rounded-2xl p-6 lg:p-8 max-w-lg w-full">
+            <div class="text-center mb-6">
+                <div class="text-4xl lg:text-6xl mb-4">☁️</div>
+                <h2 class="text-xl lg:text-2xl font-bold text-white mb-2">Configurar Backup Online</h2>
+                <p class="text-gray-300 text-sm lg:text-base">Configure suas credenciais do Supabase para backup automático na nuvem</p>
+            </div>
+            
+            <div class="space-y-4 mb-6">
+                <div>
+                    <label class="block text-sm font-medium text-gray-300 mb-2">URL do Projeto Supabase</label>
+                    <input type="url" id="supabase-url" placeholder="https://seu-projeto.supabase.co"
+                           class="w-full px-3 py-2 bg-white/10 border border-white/20 rounded-lg focus:ring-2 focus:ring-blue-400 text-sm text-white placeholder-gray-400">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-300 mb-2">Chave Anônima (anon key)</label>
+                    <input type="password" id="supabase-key" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                           class="w-full px-3 py-2 bg-white/10 border border-white/20 rounded-lg focus:ring-2 focus:ring-blue-400 text-sm text-white placeholder-gray-400">
+                </div>
+            </div>
+            
+            <div class="bg-yellow-500/20 border border-yellow-500/30 rounded-lg p-4 mb-6">
+                <div class="text-yellow-300 text-sm">
+                    <strong>📋 PASSO A PASSO COMPLETO:</strong><br><br>
+                    
+                    <strong>1️⃣ CRIAR CONTA E PROJETO:</strong><br>
+                    • Acesse <a href="https://supabase.com" target="_blank" class="underline text-blue-300">Supabase.com</a><br>
+                    • Clique "Start your project" → Login<br>
+                    • "New Project" → Nome: "Academia FitLife"<br><br>
+                    
+                    <strong>2️⃣ OBTER CREDENCIAIS:</strong><br>
+                    • Aguarde projeto ser criado (2-3 min)<br>
+                    • Settings → API → Copie URL e anon key<br><br>
+                    
+                    <strong>3️⃣ CRIAR TABELA:</strong><br>
+                    • Table Editor → "Create new table"<br>
+                    • Nome: <code class="bg-black/30 px-1 rounded">academy_backups</code><br>
+                    • Colunas: id(text,PK), version(text), app_name(text), created_at(timestamptz), total_students(int4), data(jsonb)<br><br>
+                    
+                    <strong>4️⃣ CONFIGURAR PERMISSÕES:</strong><br>
+                    • Authentication → Policies → academy_backups<br>
+                    • "Disable RLS" OU criar policy com "true" para todas operações
+                </div>
+            </div>
+            
+            <div class="flex gap-3">
+                <button onclick="skipSupabaseConfig()" 
+                        class="flex-1 px-4 py-2 bg-white/10 hover:bg-white/20 text-white rounded-lg transition-all text-sm border border-white/20">
+                    ⏭️ Pular (Usar Só Local)
+                </button>
+                <button onclick="saveSupabaseConfig()" 
+                        class="flex-1 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-all text-sm">
+                    ✅ Salvar e Conectar
+                </button>
+            </div>
+            
+            <div class="text-center mt-4">
+                <button onclick="showSupabaseInstructions()" class="text-blue-400 hover:text-blue-300 text-xs underline">
+                    📖 Ver instruções detalhadas
+                </button>
+            </div>
+        </div>
+    </div>
+
     <script>
         let students = [];
         let editingId = null;
         let deleteId = null;
         let paymentId = null;
+
+        // Configuração do Supabase
+        const SUPABASE_URL = 'https://your-project.supabase.co';
+        const SUPABASE_ANON_KEY = 'your-anon-key';
+        
+        // Inicializar Supabase (será configurado dinamicamente)
+        let supabase = null;
+        let isOnlineBackupEnabled = false;
+        let autoSyncInterval = null;
+        
+        // Configuração padrão para demonstração (use suas próprias credenciais)
+        const DEFAULT_CONFIG = {
+            url: 'https://demo-project.supabase.co',
+            key: 'demo-key-replace-with-your-own'
+        };
+
+        // Inicializar sistema de backup online
+        function initializeOnlineBackup() {
+            // Tentar carregar configuração salva
+            const savedConfig = localStorage.getItem('supabase-config');
+            
+            if (savedConfig) {
+                try {
+                    const config = JSON.parse(savedConfig);
+                    setupSupabase(config.url, config.key);
+                } catch (error) {
+                    console.error('Erro ao carregar configuração:', error);
+                    updateBackupStatus('error', 'Erro na configuração');
+                }
+            } else {
+                // Mostrar modal de configuração na primeira vez
+                showSupabaseConfigModal();
+            }
+        }
+
+        // Configurar Supabase
+        function setupSupabase(url, key) {
+            try {
+                // Verificar se o Supabase está disponível
+                if (window.supabase && window.supabase.createClient) {
+                    supabase = window.supabase.createClient(url, key);
+                    isOnlineBackupEnabled = true;
+                    
+                    // Testar conexão
+                    testSupabaseConnection();
+                    
+                    // Iniciar sincronização automática (a cada 5 minutos)
+                    startAutoSync();
+                    
+                    updateBackupStatus('connected', 'Online - Conectado');
+                } else {
+                    throw new Error('Biblioteca Supabase não carregada');
+                }
+            } catch (error) {
+                console.error('Erro ao configurar Supabase:', error);
+                updateBackupStatus('error', 'Erro de conexão');
+                isOnlineBackupEnabled = false;
+            }
+        }
+
+        // Testar conexão com Supabase
+        async function testSupabaseConnection() {
+            if (!supabase) return false;
+            
+            try {
+                // Primeiro, tentar uma operação básica de autenticação
+                const { data: authData, error: authError } = await supabase.auth.getSession();
+                
+                // Tentar listar tabelas ou fazer uma query simples
+                const { data, error } = await supabase
+                    .from('academy_backups')
+                    .select('id')
+                    .limit(1);
+                
+                if (error) {
+                    console.log('Erro detectado:', error);
+                    
+                    // Verificar diferentes tipos de erro
+                    if (error.code === '42P01' || error.message.includes('relation') || error.message.includes('does not exist')) {
+                        // Tabela não existe
+                        updateBackupStatus('error', 'Tabela não encontrada');
+                        showTableCreationInstructions();
+                        return false;
+                    } else if (error.code === '401' || error.message.includes('JWT') || error.message.includes('unauthorized')) {
+                        // Erro de autenticação/permissão
+                        updateBackupStatus('error', 'Erro de permissão');
+                        showPermissionInstructions();
+                        return false;
+                    } else if (error.message.includes('Invalid API key') || error.message.includes('Project not found')) {
+                        // Credenciais inválidas
+                        updateBackupStatus('error', 'Credenciais inválidas');
+                        return false;
+                    } else {
+                        // Outro erro
+                        updateBackupStatus('error', `Erro: ${error.message}`);
+                        return false;
+                    }
+                }
+                
+                updateBackupStatus('connected', 'Online - Conectado');
+                return true;
+                
+            } catch (error) {
+                console.error('Erro na conexão:', error);
+                updateBackupStatus('error', 'Erro de rede');
+                return false;
+            }
+        }
+
+        // Mostrar instruções para criar tabela
+        function showTableCreationInstructions() {
+            const instructions = `❌ TABELA NÃO ENCONTRADA\n\n` +
+                `A tabela "academy_backups" não existe no seu projeto Supabase.\n\n` +
+                `📋 COMO CRIAR A TABELA:\n\n` +
+                `1️⃣ Acesse seu projeto no Supabase\n` +
+                `2️⃣ Vá em "Table Editor"\n` +
+                `3️⃣ Clique "Create a new table"\n` +
+                `4️⃣ Nome da tabela: academy_backups\n` +
+                `5️⃣ Adicione estas colunas:\n\n` +
+                
+                `COLUNAS OBRIGATÓRIAS:\n` +
+                `• id (text) - Primary Key ✓\n` +
+                `• version (text)\n` +
+                `• app_name (text)\n` +
+                `• created_at (timestamptz)\n` +
+                `• total_students (int4)\n` +
+                `• data (jsonb)\n\n` +
+                
+                `6️⃣ Salve a tabela\n` +
+                `7️⃣ Configure as permissões (RLS)\n\n` +
+                `Depois disso, tente conectar novamente!`;
+            
+            alert(instructions);
+        }
+
+        // Mostrar instruções de permissão
+        function showPermissionInstructions() {
+            const instructions = `🔒 ERRO DE PERMISSÃO\n\n` +
+                `A tabela existe mas você não tem permissão para acessá-la.\n\n` +
+                `🛡️ CONFIGURAR PERMISSÕES:\n\n` +
+                `1️⃣ Vá em "Authentication" > "Policies"\n` +
+                `2️⃣ Encontre a tabela "academy_backups"\n` +
+                `3️⃣ Clique "Enable RLS" se não estiver ativo\n` +
+                `4️⃣ Clique "New Policy"\n` +
+                `5️⃣ Escolha "Full customization"\n` +
+                `6️⃣ Nome: "Allow all operations"\n` +
+                `7️⃣ Target roles: public\n` +
+                `8️⃣ USING expression: true\n` +
+                `9️⃣ WITH CHECK expression: true\n` +
+                `🔟 Marque: SELECT, INSERT, UPDATE, DELETE\n\n` +
+                
+                `⚠️ ALTERNATIVA SIMPLES:\n` +
+                `Desabilite RLS temporariamente:\n` +
+                `• Vá na tabela academy_backups\n` +
+                `• Clique no ícone de configurações\n` +
+                `• Desmarque "Enable Row Level Security"\n\n` +
+                
+                `Depois disso, tente conectar novamente!`;
+            
+            alert(instructions);
+        }
+
+        // Atualizar status visual do backup
+        function updateBackupStatus(status, text) {
+            const indicator = document.getElementById('backup-indicator');
+            const statusText = document.getElementById('backup-text');
+            
+            indicator.className = 'w-2 h-2 rounded-full';
+            
+            switch(status) {
+                case 'connected':
+                    indicator.classList.add('bg-green-400');
+                    statusText.className = 'text-xs text-green-300';
+                    break;
+                case 'syncing':
+                    indicator.classList.add('bg-yellow-400', 'animate-pulse');
+                    statusText.className = 'text-xs text-yellow-300';
+                    break;
+                case 'error':
+                    indicator.classList.add('bg-red-400');
+                    statusText.className = 'text-xs text-red-300';
+                    break;
+                default:
+                    indicator.classList.add('bg-gray-400');
+                    statusText.className = 'text-xs text-gray-300';
+            }
+            
+            statusText.textContent = text;
+        }
+
+        // Atualizar timestamp do último sync
+        function updateLastSync() {
+            const lastSyncElement = document.getElementById('last-sync');
+            const now = new Date().toLocaleString('pt-BR');
+            lastSyncElement.textContent = `Último sync: ${now}`;
+            localStorage.setItem('last-sync', now);
+        }
+
+        // Iniciar sincronização automática
+        function startAutoSync() {
+            // Limpar intervalo anterior se existir
+            if (autoSyncInterval) {
+                clearInterval(autoSyncInterval);
+            }
+            
+            // Sincronizar a cada 5 minutos
+            autoSyncInterval = setInterval(async () => {
+                if (isOnlineBackupEnabled && students.length > 0) {
+                    await backupToOnline(true); // true = silencioso
+                }
+            }, 5 * 60 * 1000); // 5 minutos
+        }
+
+        // Backup online (manual ou automático)
+        async function backupToOnline(silent = false) {
+            if (!isOnlineBackupEnabled || !supabase) {
+                if (!silent) {
+                    alert('❌ Backup online não configurado!\n\nConfigure suas credenciais do Supabase primeiro.');
+                }
+                return false;
+            }
+
+            try {
+                if (!silent) {
+                    updateBackupStatus('syncing', 'Sincronizando...');
+                }
+
+                const backupData = {
+                    id: 'academia-fitlife-backup', // ID fixo para sempre sobrescrever
+                    version: '2.0',
+                    app_name: 'Academia FitLife',
+                    created_at: new Date().toISOString(),
+                    total_students: students.length,
+                    data: {
+                        students: students,
+                        statistics: {
+                            totalStudents: students.length,
+                            paidStudents: students.filter(s => s.paymentStatus === 'paid').length,
+                            pendingStudents: students.filter(s => s.paymentStatus === 'pending').length,
+                            totalRevenue: students.reduce((sum, s) => sum + s.monthlyFee, 0)
+                        },
+                        exportInfo: {
+                            exportDate: new Date().toISOString(),
+                            exportDateFormatted: new Date().toLocaleString('pt-BR'),
+                            deviceInfo: navigator.userAgent
+                        }
+                    }
+                };
+
+                // Usar upsert para inserir ou atualizar
+                const { data, error } = await supabase
+                    .from('academy_backups')
+                    .upsert(backupData, { 
+                        onConflict: 'id',
+                        returning: 'minimal'
+                    });
+
+                if (error) {
+                    throw error;
+                }
+
+                updateBackupStatus('connected', 'Online - Sincronizado');
+                updateLastSync();
+
+                if (!silent) {
+                    alert(`✅ BACKUP ONLINE REALIZADO!\n\n` +
+                          `☁️ Dados salvos na nuvem\n` +
+                          `👥 ${students.length} alunos\n` +
+                          `📅 ${new Date().toLocaleString('pt-BR')}\n\n` +
+                          `💡 Seus dados estão seguros!`);
+                }
+
+                return true;
+
+            } catch (error) {
+                console.error('Erro no backup online:', error);
+                updateBackupStatus('error', 'Erro no backup');
+                
+                if (!silent) {
+                    alert(`❌ ERRO NO BACKUP ONLINE\n\n` +
+                          `Detalhes: ${error.message}\n\n` +
+                          `Verifique:\n` +
+                          `• Conexão com internet\n` +
+                          `• Configuração do Supabase\n` +
+                          `• Permissões da tabela`);
+                }
+                
+                return false;
+            }
+        }
+
+        // Restaurar do backup online
+        async function restoreFromOnline() {
+            if (!isOnlineBackupEnabled || !supabase) {
+                alert('❌ Backup online não configurado!\n\nConfigure suas credenciais do Supabase primeiro.');
+                return;
+            }
+
+            try {
+                updateBackupStatus('syncing', 'Restaurando...');
+
+                const { data, error } = await supabase
+                    .from('academy_backups')
+                    .select('*')
+                    .eq('id', 'academia-fitlife-backup')
+                    .single();
+
+                if (error) {
+                    throw error;
+                }
+
+                if (!data || !data.data || !data.data.students) {
+                    throw new Error('Nenhum backup encontrado na nuvem');
+                }
+
+                const backupStudents = data.data.students;
+                const backupDate = new Date(data.created_at).toLocaleString('pt-BR');
+                const currentStudents = students.length;
+
+                const confirmMessage = `☁️ RESTAURAR BACKUP ONLINE\n\n` +
+                    `📅 Data do backup: ${backupDate}\n` +
+                    `👥 Alunos no backup: ${backupStudents.length}\n` +
+                    `👥 Alunos atuais: ${currentStudents}\n\n` +
+                    `⚠️ ATENÇÃO:\n` +
+                    `Os dados atuais serão SUBSTITUÍDOS!\n` +
+                    `Esta ação NÃO pode ser desfeita.\n\n` +
+                    `Deseja continuar?`;
+
+                if (confirm(confirmMessage)) {
+                    // Fazer backup automático dos dados atuais antes de restaurar
+                    if (students.length > 0) {
+                        exportBackup(); // Backup local automático
+                    }
+
+                    // Restaurar dados
+                    students = backupStudents;
+                    saveStudents();
+                    renderStudents();
+                    updateDashboard();
+
+                    updateBackupStatus('connected', 'Online - Restaurado');
+                    updateLastSync();
+
+                    alert(`✅ BACKUP RESTAURADO COM SUCESSO!\n\n` +
+                          `☁️ Dados restaurados da nuvem\n` +
+                          `👥 ${students.length} alunos carregados\n` +
+                          `📅 Backup de: ${backupDate}\n\n` +
+                          `💾 Backup local dos dados anteriores foi salvo automaticamente!`);
+                }
+
+            } catch (error) {
+                console.error('Erro ao restaurar backup online:', error);
+                updateBackupStatus('error', 'Erro na restauração');
+                
+                alert(`❌ ERRO AO RESTAURAR BACKUP\n\n` +
+                      `Detalhes: ${error.message}\n\n` +
+                      `Possíveis causas:\n` +
+                      `• Nenhum backup encontrado na nuvem\n` +
+                      `• Erro de conexão\n` +
+                      `• Backup corrompido`);
+            }
+        }
+
+        // Backup online manual
+        async function manualBackupOnline() {
+            if (students.length === 0) {
+                alert('⚠️ Nenhum aluno cadastrado para fazer backup!');
+                return;
+            }
+
+            await backupToOnline(false); // false = mostrar mensagens
+        }
+
+        // Mostrar modal de configuração do Supabase
+        function showSupabaseConfigModal() {
+            document.getElementById('supabase-config-modal').classList.remove('hidden');
+            document.getElementById('supabase-config-modal').classList.add('flex');
+        }
+
+        // Fechar modal de configuração
+        function closeSupabaseConfigModal() {
+            document.getElementById('supabase-config-modal').classList.add('hidden');
+            document.getElementById('supabase-config-modal').classList.remove('flex');
+        }
+
+        // Salvar configuração do Supabase
+        function saveSupabaseConfig() {
+            const url = document.getElementById('supabase-url').value.trim();
+            const key = document.getElementById('supabase-key').value.trim();
+
+            if (!url || !key) {
+                alert('❌ Por favor, preencha todos os campos!');
+                return;
+            }
+
+            if (!url.includes('supabase.co')) {
+                alert('❌ URL inválida! Deve ser do formato: https://seu-projeto.supabase.co');
+                return;
+            }
+
+            // Salvar configuração
+            const config = { url, key };
+            localStorage.setItem('supabase-config', JSON.stringify(config));
+
+            // Configurar Supabase
+            setupSupabase(url, key);
+
+            closeSupabaseConfigModal();
+
+            alert('✅ CONFIGURAÇÃO SALVA!\n\nO backup online foi configurado com sucesso. Seus dados serão sincronizados automaticamente a cada 5 minutos.');
+        }
+
+        // Pular configuração do Supabase
+        function skipSupabaseConfig() {
+            closeSupabaseConfigModal();
+            updateBackupStatus('offline', 'Offline - Só Local');
+            
+            alert('⚠️ BACKUP ONLINE DESABILITADO\n\nVocê pode configurar o backup online a qualquer momento clicando no botão "☁️ Backup Online".');
+        }
+
+        // Mostrar instruções detalhadas
+        function showSupabaseInstructions() {
+            const instructions = `📖 INSTRUÇÕES DETALHADAS - SUPABASE\n\n` +
+                `1️⃣ CRIAR CONTA:\n` +
+                `• Acesse: https://supabase.com\n` +
+                `• Clique em "Start your project"\n` +
+                `• Faça login com GitHub ou email\n\n` +
+                
+                `2️⃣ CRIAR PROJETO:\n` +
+                `• Clique em "New Project"\n` +
+                `• Escolha uma organização\n` +
+                `• Nome: "Academia FitLife"\n` +
+                `• Senha do banco: (anote bem!)\n` +
+                `• Região: South America (São Paulo)\n\n` +
+                
+                `3️⃣ OBTER CREDENCIAIS:\n` +
+                `• Aguarde o projeto ser criado (2-3 min)\n` +
+                `• Vá em Settings > API\n` +
+                `• Copie "Project URL"\n` +
+                `• Copie "anon public" key\n\n` +
+                
+                `4️⃣ CRIAR TABELA:\n` +
+                `• Vá em Table Editor\n` +
+                `• Clique "Create a new table"\n` +
+                `• Nome: "academy_backups"\n` +
+                `• Adicione colunas:\n` +
+                `  - id (text, primary key)\n` +
+                `  - version (text)\n` +
+                `  - app_name (text)\n` +
+                `  - created_at (timestamptz)\n` +
+                `  - total_students (int4)\n` +
+                `  - data (jsonb)\n\n` +
+                
+                `5️⃣ CONFIGURAR PERMISSÕES:\n` +
+                `• Vá em Authentication > Policies\n` +
+                `• Habilite RLS na tabela\n` +
+                `• Crie policy para INSERT/UPDATE/SELECT\n\n` +
+                
+                `💡 DICA: O plano gratuito do Supabase inclui:\n` +
+                `• 500MB de banco de dados\n` +
+                `• 2GB de transferência\n` +
+                `• Suficiente para milhares de alunos!`;
+
+            alert(instructions);
+        }
+
+        // Testar conexão manualmente
+        async function testConnectionManually() {
+            if (!supabase) {
+                alert('❌ Supabase não configurado!\n\nClique em "⚙️ Config" para configurar suas credenciais.');
+                return;
+            }
+            
+            updateBackupStatus('syncing', 'Testando conexão...');
+            
+            const success = await testSupabaseConnection();
+            
+            if (success) {
+                alert('✅ CONEXÃO OK!\n\nO backup online está funcionando perfeitamente.');
+            } else {
+                // O erro específico já foi mostrado pela função testSupabaseConnection
+            }
+        }
+
+        // Configurar Supabase via botão (reconfigurar)
+        function configureSupabase() {
+            showSupabaseConfigModal();
+            
+            // Preencher com dados salvos se existirem
+            const savedConfig = localStorage.getItem('supabase-config');
+            if (savedConfig) {
+                try {
+                    const config = JSON.parse(savedConfig);
+                    document.getElementById('supabase-url').value = config.url;
+                    document.getElementById('supabase-key').value = config.key;
+                } catch (error) {
+                    console.error('Erro ao carregar configuração salva:', error);
+                }
+            }
+        }
 
         // Carregar dados salvos
         function loadStudents() {
@@ -331,9 +930,17 @@
             }
         }
 
-        // Salvar dados
+        // Salvar dados (com backup automático online)
         function saveStudents() {
             localStorage.setItem('academy-students', JSON.stringify(students));
+            
+            // Backup automático online (silencioso) sempre que houver mudanças
+            if (isOnlineBackupEnabled && students.length > 0) {
+                // Usar timeout para não bloquear a interface
+                setTimeout(() => {
+                    backupToOnline(true); // true = silencioso
+                }, 1000);
+            }
         }
 
         // Gerar ID único
@@ -919,9 +1526,33 @@
             }
         }
 
-        // Inicializar
-        loadStudents();
-        setDefaultDueDate();
+        // Inicializar sistema
+        function initializeSystem() {
+            // Carregar dados locais
+            loadStudents();
+            setDefaultDueDate();
+            
+            // Carregar último sync salvo
+            const lastSync = localStorage.getItem('last-sync');
+            if (lastSync) {
+                document.getElementById('last-sync').textContent = `Último sync: ${lastSync}`;
+            }
+            
+            // Inicializar backup online
+            setTimeout(() => {
+                initializeOnlineBackup();
+            }, 1000);
+        }
+
+        // Inicializar quando a página carregar
+        document.addEventListener('DOMContentLoaded', initializeSystem);
+        
+        // Fallback para garantir inicialização
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initializeSystem);
+        } else {
+            initializeSystem();
+        }
     </script>
-<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9706bbeed11c09d1',t:'MTc1NTQwODE1MS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'971a83d8a4c3f3bf',t:'MTc1NTYxNTU2OC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
